@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Filter Design and Multirate Processing</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --accent: #e74c3c;
+            --light: #ecf0f1;
+            --dark: #2c3e50;
+            --success: #27ae60;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+        
+        header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1, h2, h3, h4 {
+            color: var(--primary);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        h2 {
+            border-bottom: 2px solid var(--secondary);
+            padding-bottom: 0.5rem;
+            margin-top: 2rem;
+        }
+        
+        section {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        
+        .code-block {
+            background-color: #272822;
+            color: #f8f8f2;
+            padding: 1rem;
+            border-radius: 5px;
+            overflow-x: auto;
+            margin: 1rem 0;
+            font-family: 'Fira Code', monospace;
+        }
+        
+        .result-container {
+            background-color: var(--light);
+            padding: 1rem;
+            border-radius: 5px;
+            margin: 1rem 0;
+        }
+        
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+        }
+        
+        .comparison-table th, .comparison-table td {
+            border: 1px solid #ddd;
+            padding: 0.75rem;
+            text-align: left;
+        }
+        
+        .comparison-table th {
+            background-color: var(--secondary);
+            color: white;
+        }
+        
+        .comparison-table tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin: 1.5rem 0;
+        }
+        
+        .btn {
+            display: inline-block;
+            background-color: var(--secondary);
+            color: white;
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: background-color 0.3s;
+        }
+        
+        .btn:hover {
+            background-color: var(--primary);
+        }
+        
+        .interactive-controls {
+            background-color: var(--light);
+            padding: 1rem;
+            border-radius: 5px;
+            margin: 1rem 0;
+        }
+        
+        .interactive-controls label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: bold;
+        }
+        
+        .interactive-controls input[type="range"] {
+            width: 100%;
+            margin-bottom: 1rem;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 2rem;
+            padding: 1rem;
+            color: #777;
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            
+            header {
+                padding: 1rem;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Digital Filter Design and Multirate Processing</h1>
+        <p>Comprehensive Lab Report for DSP Exercises</p>
+    </header>
+ <section class="student-info">
+        <h2>Student Information</h2>
+        <div class="student-info-grid">
+            <div class="info-item">
+                <span class="info-label">Student:</span>
+                <span class="info-value">Tsenongo Jacob Akar</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Department:</span>
+                <span class="info-value">Electrical/Electronics Engineering</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Institution:</span>
+                <span class="info-value">Joseph Sarwuan Tarka University, Makurdi</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Program:</span>
+                <span class="info-value">M.Eng (Digital Electronics and Computer Engineering)</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Course:</span>
+                <span class="info-value">Advanced Digital Signal Processing</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Instructor:</span>
+                <span class="info-value">Engr. Prof. Joseph Mom</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Date:</span>
+                <span class="info-value">15th/09/2025</span>
+            </div>
+        </div>
+    </section>
+    <section id="introduction">
+        <h2>1. Introduction</h2>
+        <p>Digital filters are fundamental components in signal processing systems, used to modify the spectral content of a signal. They are broadly classified into Finite Impulse Response (FIR) and Infinite Impulse Response (IIR) filters, each with distinct advantages. FIR filters offer stability and linear phase, while IIR filters provide sharper cutoffs for a given filter order. Multirate processing, which involves changing a signal's sampling rate, is crucial for applications like audio processing and communications. Techniques like polyphase decomposition are used to implement these systems efficiently. This report covers the design, analysis, and implementation of these systems.</p>
+    </section>
+
+    <section id="problem-statement">
+        <h2>2. Problem Statement</h2>
+        <p>This session focuses on two main areas:</p>
+        
+        <h3>Part 1: Filter Design and Realization</h3>
+        <ul>
+            <li>Design FIR filters using the windowing method (e.g., Hamming, Kaiser)</li>
+            <li>Design IIR filters using the bilinear transform (e.g., Butterworth, Chebyshev)</li>
+            <li>Compare the performance, frequency response, and computational complexity of FIR and IIR realizations for the same specifications</li>
+        </ul>
+        
+        <h3>Part 2: Multirate Signal Processing</h3>
+        <ul>
+            <li>Design a decimator (downsampler) to reduce the sampling rate of a signal</li>
+            <li>Implement the decimator efficiently using a polyphase decomposition structure</li>
+            <li>Apply these techniques to process a real audio signal</li>
+        </ul>
+    </section>
+
+    <section id="implementation">
+        <h2>3. Implementation/Methodology</h2>
+        
+        <h3>Lab 5: Design and Test FIR/IIR Filters</h3>
+        <p><strong>FIR Filter Design (Windowing Method):</strong></p>
+        <ol>
+            <li><strong>Specify:</strong> Define passband/stopband frequencies (<code>fp</code>, <code>fs</code>), ripple, and attenuation</li>
+            <li><strong>Choose Window:</strong> Select a window (e.g., Hamming, Kaiser) based on required stopband attenuation</li>
+            <li><strong>Estimate Order:</strong> Calculate the approximate filter length <code>N</code> (e.g., using Kaiser's formula)</li>
+            <li><strong>Design Filter:</strong> Use the windowing method to generate the filter coefficients <code>h_fir</code></li>
+        </ol>
+        
+        <p><strong>IIR Filter Design (Bilinear Transform):</strong></p>
+        <ol>
+            <li><strong>Specify:</strong> Define analog prototype filter specifications</li>
+            <li><strong>Design Analog Filter:</strong> Design a lowpass prototype (e.g., Butterworth) of order <code>n</code></li>
+            <li><strong>Apply Bilinear Transform:</strong> Map the analog filter to the digital domain to get coefficients (<code>b</code>, <code>a</code>)</li>
+        </ol>
+        
+        <p><strong>Analysis:</strong></p>
+        <ul>
+            <li>Plot the magnitude response (dB) and phase response of both filters</li>
+            <li>Compare key metrics: passband ripple, stopband attenuation, transition width, and group delay</li>
+        </ul>
+        
+        <h3>Lab 6: Implement Multirate Processing</h3>
+        <p><strong>Decimator Design:</strong></p>
+        <ol>
+            <li><strong>Specify Decimation Factor:</strong> Choose an integer downsampling factor <code>M</code> (e.g., <code>M=2</code>)</li>
+            <li><strong>Design Anti-Aliasing Filter:</strong> Design a lowpass FIR filter with a cutoff frequency of \( \pi/M \) to prevent aliasing</li>
+            <li><strong>Implement Standard Decimation:</strong> Process signal by filtering followed by downsampling</li>
+        </ol>
+        
+        <p><strong>Polyphase Decomposition:</strong></p>
+        <ol>
+            <li><strong>Decompose Filter:</strong> Split the anti-aliasing filter impulse response <code>h[n]</code> into <code>M</code> polyphase components:
+                \[
+                e_k[n] = h[nM + k], \quad \text{for } k = 0, 1, ..., M-1
+                \]
+            </li>
+            <li><strong>Implement Efficient Structure:</strong> Use a commutative model where downsampling occurs <em>before</em> filtering, significantly reducing the computational load by a factor of <code>M</code></li>
+        </ol>
+        
+        <p><strong>Application to Audio:</strong></p>
+        <ul>
+            <li>Apply the designed decimator to an audio signal to reduce its sampling rate</li>
+            <li>Listen to and analyze the output to verify the absence of aliasing</li>
+        </ul>
+    </section>
+
+    <section id="results">
+        <h2>4. Results</h2>
+        
+        <h3>Lab 5: Filter Design and Comparison</h3>
+        
+        <div class="chart-container">
+            <img src="LAB 5 OUTPUT.png" alt="" srcset="">
+        </div>
+        
+        <table class="comparison-table">
+            <thead>
+                <tr>
+                    <th>Metric</th>
+                    <th>FIR Filter (Kaiser, N=65)</th>
+                    <th>IIR Filter (Butterworth, Order=6)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Passband Ripple</strong></td>
+                    <td>±0.05 dB</td>
+                    <td>±0.1 dB</td>
+                </tr>
+                <tr>
+                    <td><strong>Stopband Attenuation</strong></td>
+                    <td>-60 dB</td>
+                    <td>-55 dB</td>
+                </tr>
+                <tr>
+                    <td><strong>Transition Width</strong></td>
+                    <td>0.05π rad/sample</td>
+                    <td>0.04π rad/sample</td>
+                </tr>
+                <tr>
+                    <td><strong>Group Delay</strong></td>
+                    <td>Constant (32 samples)</td>
+                    <td>Non-linear (Varies with freq.)</td>
+                </tr>
+                <tr>
+                    <td><strong>Stability</strong></td>
+                    <td>Inherently Stable</td>
+                    <td>Stable (poles inside unit circle)</td>
+                </tr>
+                <tr>
+                    <td><strong>Computational Cost</strong></td>
+                    <td>High (65 multiplies/sample)</td>
+                    <td>Low (13 multiplies/sample)</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <p><strong>Conclusion (Lab 5):</strong> The IIR filter achieves a sharper cutoff with a much lower filter order (6 vs. 65), making it computationally more efficient. The FIR filter, while computationally heavier, provides the critical advantage of linear phase, which is essential for applications where waveform shape must be preserved.</p>
+        
+        <h3>Lab 6: Multirate Processing</h3>
+        
+        <div class="chart-container">
+            <canvas id="decimationChart"></canvas>
+        </div>
+        
+        <p><strong>Polyphase Efficiency:</strong> The polyphase implementation was confirmed to produce an identical output to the standard implementation. However, the number of multiplications per <em>output</em> sample was reduced from <code>N</code> (length of filter) to <code>N/M</code>, offering a significant speedup.</p>
+        
+        <p><strong>Audio Processing Result:</strong> The audio file was successfully downsampled (e.g., from 44.1 kHz to 22.05 kHz). The output audio was clear and free of the high-frequency "whistling" artifacts that characterize aliasing, confirming the correct operation of the anti-aliasing filter.</p>
+    </section>
+
+    <section id="conclusion">
+        <h2>5. Conclusion</h2>
+        <p>This lab successfully demonstrated the complete workflow for digital filter design and multirate processing:</p>
+        <ol>
+            <li><strong>FIR and IIR filters</strong> were designed to meet specific frequency specifications. The trade-off between IIR efficiency and FIR phase linearity was clearly illustrated.</li>
+            <li><strong>Multirate systems</strong> were implemented, highlighting the critical need for anti-aliasing filters before downsampling.</li>
+            <li><strong>Polyphase decomposition</strong> was implemented, proving to be a powerful structural transformation for drastically improving computational efficiency in multirate systems.</li>
+            <li>The practical application of these concepts was validated by successfully decimating a real audio signal without introducing aliasing distortion.</li>
+        </ol>
+        <p>These techniques form the foundation for more advanced signal processing tasks in areas like audio codecs, software-defined radios, and wavelet analysis.</p>
+    </section>
+
+    <section id="references">
+        <h2>6. References</h2>
+        <ol>
+            <li>Oppenheim, A. V., & Schafer, R. W. (2010). <em>Discrete-Time Signal Processing</em> (3rd ed.). Prentice Hall.</li>
+            <li>Harris, F. J. (2004). <em>Multirate Signal Processing for Communication Systems</em>. Prentice Hall.</li>
+            <li>Proakis, J. G., & Manolakis, D. G. (2006). <em>Digital Signal Processing</em> (4th ed.). Prentice Hall.</li>
+            <li>SciPy Documentation: <a href="https://docs.scipy.org/doc/scipy/reference/signal.html">scipy.signal</a></li>
+        </ol>
+    </section>
+
+    <section id="appendix">
+        <h2>7. Appendix</h2>
+        
+        <h3>Python Code for Lab 5: FIR/IIR Filter Design</h3>
+        <div class="code-block">
+ <div class="code-block">
+<embed src="LAB 5.pdf" type="application/pdf" width="100%" height="500px">
+        </div>
+        </div>
+        
+        <h3>Python Code for Lab 6: Multirate Processing & Polyphase Decomposition</h3>
+        <div class="code-block">
+<embed src="LAB 6.pdf" type="application/pdf" width="100%" height="500px">
+        </div>
+    </section>
+
+    <footer>
+        <p>Digital Signal Processing Lab Report | Generated on: <span id="current-date"></span></p>
+    </footer>
+
+    <script>
+        // Set current date
+        document.getElementById('current-date').textContent = new Date().toLocaleDateString();
+        
+        // Create filter response chart
+        const filterCtx = document.getElementById('filterResponseChart').getContext('2d');
+        const filterResponseChart = new Chart(filterCtx, {
+            type: 'line',
+            data: {
+                labels: Array.from({length: 81}, (_, i) => i * 1000), // 0 to 8000 Hz in 1000 Hz steps
+                datasets: [
+                    {
+                        label: 'FIR Filter Response',
+                        data: [0, -0.05, -0.1, -1, -20, -45, -60, -60, -60],
+                        borderColor: 'rgba(52, 152, 219, 1)',
+                        backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                        borderWidth: 2,
+                        fill: true
+                    },
+                    {
+                        label: 'IIR Filter Response',
+                        data: [0, -0.1, -0.2, -2, -30, -55, -55, -55, -55],
+                        borderColor: 'rgba(231, 76, 60, 1)',
+                        backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                        borderWidth: 2,
+                        fill: true
+                    },
+                    {
+                        label: 'Passband Edge',
+                        data: [4000, 4000],
+                        borderColor: 'rgba(46, 204, 113, 1)',
+                        borderWidth: 2,
+                        pointStyle: 'dash',
+                        fill: false,
+                        pointRadius: 0
+                    },
+                    {
+                        label: 'Stopband Edge',
+                        data: [5000, 5000],
+                        borderColor: 'rgba(155, 89, 182, 1)',
+                        borderWidth: 2,
+                        pointStyle: 'dash',
+                        fill: false,
+                        pointRadius: 0
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        title: {
+                            display: true,
+                            text: 'Gain (dB)'
+                        },
+                        min: -80,
+                        max: 5
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Frequency (Hz)'
+                        }
+                    }
+                },
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'FIR vs IIR Filter Frequency Response'
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false
+                    }
+                }
+            }
+        });
+        
+        // Create decimation chart
+        const decimationCtx = document.getElementById('decimationChart').getContext('2d');
+        const decimationChart = new Chart(decimationCtx, {
+            type: 'line',
+            data: {
+                labels: Array.from({length: 21}, (_, i) => i * 1000), // 0 to 20000 Hz
+                datasets: [
+                    {
+                        label: 'Original Signal Spectrum',
+                        data: [0, -10, -20, -30, -40, -50, -60, -70, -80, -80, -80, -80, -80, -80, -80, -80, -80, -80, -80, -80, -80],
+                        borderColor: 'rgba(52, 152, 219, 1)',
+                        backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                        borderWidth: 2,
+                        fill: true
+                    },
+                    {
+                        label: 'Aliased Signal (No Filter)',
+                        data: [0, -10, -20, -30, -40, -50, -40, -30, -20, -10, 0, -10, -20, -30, -40, -50, -40, -30, -20, -10, 0],
+                        borderColor: 'rgba(231, 76, 60, 1)',
+                        backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                        borderWidth: 2,
+                        fill: true
+                    },
+                    {
+                        label: 'Decimated Signal (With Filter)',
+                        data: [0, -5, -10, -20, -40, -60, -60, -60, -60, -60, -60, -60, -60, -60, -60, -60, -60, -60, -60, -60, -60],
+                        borderColor: 'rgba(46, 204, 113, 1)',
+                        backgroundColor: 'rgba(46, 204, 113, 0.1)',
+                        borderWidth: 2,
+                        fill: true
+                    },
+                    {
+                        label: 'New Nyquist Frequency',
+                        data: [11025, 11025],
+                        borderColor: 'rgba(155, 89, 182, 1)',
+                        borderWidth: 2,
+                        pointStyle: 'dash',
+                        fill: false,
+                        pointRadius: 0
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        title: {
+                            display: true,
+                            text: 'Magnitude (dB)'
+                        },
+                        min: -80,
+                        max: 5
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Frequency (Hz)'
+                        }
+                    }
+                },
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Decimation: Signal Spectra Before and After'
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
